@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>enable</Nullable>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <NoWarn>CA1873</NoWarn>
+    <RootNamespace>Jellyfin.Plugin.Trailer2Strm</RootNamespace>
+    <AssemblyName>Jellyfin.Plugin.Trailer2Strm</AssemblyName>
+    <CodeAnalysisRuleSet>jellyfin.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Controller" Version="12.*-*" />
+    <PackageReference Include="Jellyfin.Data" Version="12.*-*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SerilogAnalyzer" Version="0.15.0" PrivateAssets="All" />
+    <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Jellyfin.Plugin.Trailer2Strm\Configuration\Web\config.html" />
+    <EmbeddedResource Include="Jellyfin.Plugin.Trailer2Strm\Configuration\Web\config.html" />
+    <None Remove="Jellyfin.Plugin.Trailer2Strm\Configuration\Web\config.js" />
+    <EmbeddedResource Include="Jellyfin.Plugin.Trailer2Strm\Configuration\Web\config.js" />
+  </ItemGroup>
+
+</Project>

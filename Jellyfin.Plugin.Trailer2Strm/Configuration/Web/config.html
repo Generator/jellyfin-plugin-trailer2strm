@@ -1,0 +1,64 @@
+<div data-role="page" id="trailer2strmConfigurationPage" class="page type-interior pluginConfigurationPage fullWidthContent"
+     data-controller="__plugin/Trailer2Strm.js">
+    <div class="content-primary">
+        <div class="verticalSection">
+            <div class="sectionTitleContainer">
+                <h2 class="sectionTitle">Trailer2Strm</h2>
+            </div>
+            <p>Generates .strm files with IMDb trailer URLs for movies and TV shows.</p>
+        </div>
+
+        <div class="verticalSection">
+            <div class="sectionTitleContainer">
+                <h3 class="sectionTitle">Item Types</h3>
+            </div>
+            <div class="checkboxList paperList" id="itemTypeContainer"></div>
+        </div>
+
+        <div class="verticalSection">
+            <div class="sectionTitleContainer">
+                <h3 class="sectionTitle">Library Filter</h3>
+            </div>
+            <p>Leave empty to process all libraries.</p>
+            <div class="selectContainer">
+                <select is="emby-select" id="ddlLibraryFilterMode" label="Filter Mode:">
+                    <option value="OnlySelected">Only Selected</option>
+                    <option value="AllExcept">All Except</option>
+                </select>
+            </div>
+            <div class="checkboxList paperList" id="libraryFilterContainer"></div>
+        </div>
+
+        <div class="verticalSection">
+            <div class="sectionTitleContainer">
+                <h3 class="sectionTitle">Options</h3>
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" type="number" id="txtApiDelaySeconds" label="API Delay (seconds):" min="0"/>
+                <span>Delay between IMDb API requests to avoid rate limiting.</span>
+            </div>
+            <div class="selectContainer">
+                <select is="emby-select" id="ddlQuality" label="Preferred Quality:">
+                    <option value="1080p">1080p</option>
+                    <option value="720p">720p</option>
+                    <option value="480p">480p</option>
+                    <option value="360p">360p</option>
+                    <option value="240p">240p</option>
+                    <option value="AUTO">AUTO</option>
+                    <option value="SD">SD</option>
+                </select>
+            </div>
+            <label class="checkboxContainer">
+                <input is="emby-checkbox" type="checkbox" id="chkCreateNoTrailerMarker"/>
+                <span>Create .no_trailer marker when no trailer is found</span>
+            </label>
+        </div>
+
+        <div class="verticalSection">
+            <button is="emby-button" type="button" id="saveConfig" class="raised button-submit">
+                <span>Save</span>
+            </button>
+            <span id="saveStatus" class="save-status" style="display:none;"></span>
+        </div>
+    </div>
+</div>
