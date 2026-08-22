@@ -148,6 +148,7 @@ public class TrailerScanService
             case Movie:
                 if (!config.EnableMovies)
                 {
+                    _logger.LogDebug("Movies disabled — skipping \"{Name}\"", item.Name);
                     return;
                 }
 
@@ -157,6 +158,7 @@ public class TrailerScanService
             case Series:
                 if (!config.EnableSeries)
                 {
+                    _logger.LogDebug("Series disabled — skipping \"{Name}\"", item.Name);
                     return;
                 }
 
@@ -164,12 +166,13 @@ public class TrailerScanService
                 prefix = "tvshow";
                 break;
             default:
+                _logger.LogDebug("Ignoring unsupported item type {Type} \"{Name}\"", item.GetType().Name, item.Name);
                 return;
         }
 
         if (!IsInSelectedLibrary(item, config))
         {
-            return;
+            return; // reason logged by IsInSelectedLibrary
         }
 
         var imdbId = GetImdbId(item);
@@ -288,16 +291,32 @@ public class TrailerScanService
             return true;
         }
 
-        var topParent = item.GetTopParent();
-        if (topParent is null)
+        // Use the library manager's canonical collection-folder resolution rather
+        // than GetTopParent(), which can return an intermediate physical folder
+        // during scan-time events and mismatch the IDs stored in settings.
+        var collectionFolders = _libraryManager.GetCollectionFolders(item).ToList();
+        if (collectionFolders.Count == 0)
         {
+            _logger.LogWarning(
+                "Could not resolve the library of \"{Name}\" ({ItemId}) — treating as unfiltered",
+                item.Name,
+                item.Id);
             return true;
         }
 
         var isSelected = config.LibraryFilter.Any(filterValue =>
-            string.Equals(topParent.Id.ToString("N", CultureInfo.InvariantCulture), filterValue, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(topParent.Id.ToString(), filterValue, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(topParent.Name, filterValue, StringComparison.OrdinalIgnoreCase));
+            collectionFolders.Any(folder =>
+                string.Equals(folder.Id.ToString("N", CultureInfo.InvariantCulture), filterValue, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(folder.Id.ToString(), filterValue, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(folder.Name, filterValue, StringComparison.OrdinalIgnoreCase)));
+
+        _logger.LogDebug(
+            "Library filter: \"{Name}\" belongs to {LibraryCount} collection folder(s) [{Names}] — selected={IsSelected} (mode={Mode})",
+            item.Name,
+            collectionFolders.Count,
+            string.Join(", ", collectionFolders.Select(f => $"\"{f.Name}\"")),
+            isSelected,
+            config.LibraryFilterMode);
 
         return config.LibraryFilterMode == FilterMode.OnlySelected ? isSelected : !isSelected;
     }

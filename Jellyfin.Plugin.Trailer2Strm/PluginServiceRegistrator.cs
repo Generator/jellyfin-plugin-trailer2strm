@@ -3,6 +3,7 @@ using Jellyfin.Plugin.Trailer2Strm.HostedServices;
 using Jellyfin.Plugin.Trailer2Strm.Services;
 using Jellyfin.Plugin.Trailer2Strm.Tasks;
 using MediaBrowser.Common.Plugins;
+using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -45,5 +46,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
 
         // Register the library change handler (item added/updated events)
         serviceCollection.AddHostedService<LibraryChangeHandler>();
+
+        // Register the post-scan task (runs after every full library scan/refresh)
+        serviceCollection.AddSingleton<ILibraryPostScanTask, Trailer2StrmPostScanTask>();
     }
 }
