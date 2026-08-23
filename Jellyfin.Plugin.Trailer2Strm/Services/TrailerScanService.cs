@@ -120,7 +120,7 @@ public class TrailerScanService
             }
 
             var strmPath = BuildStrmPath(item, prefix, config.Output);
-            if (_strmWriter.ShouldSkip(strmPath, config.CreateNoTrailerMarker))
+            if (_strmWriter.ShouldSkip(strmPath, config.CreateNoTrailerMarker, config.RefreshTrailerBeforeExpiryHours))
             {
                 _logger.LogDebug("Skipping {Path} (already processed)", strmPath);
                 continue;
@@ -183,7 +183,7 @@ public class TrailerScanService
         }
 
         var strmPath = BuildStrmPath(item, prefix, config.Output);
-        if (_strmWriter.ShouldSkip(strmPath, config.CreateNoTrailerMarker))
+        if (_strmWriter.ShouldSkip(strmPath, config.CreateNoTrailerMarker, config.RefreshTrailerBeforeExpiryHours))
         {
             _logger.LogDebug("Skipping {Path} (already processed)", strmPath);
             return;

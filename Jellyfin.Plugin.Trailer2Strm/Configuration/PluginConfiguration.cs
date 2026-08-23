@@ -51,6 +51,13 @@ public class PluginConfiguration : BasePluginConfiguration
     [XmlElement("ApiDelaySeconds")]
     public int ApiDelaySeconds { get; set; } = 2;
 
+    /// <summary>
+    /// Gets or sets how many hours before a trailer URL's expiry it should be refreshed.
+    /// Set to 0 to disable expiry-based refresh (existing strms are never rewritten).
+    /// </summary>
+    [XmlElement("RefreshTrailerBeforeExpiryHours")]
+    public int RefreshTrailerBeforeExpiryHours { get; set; } = 48;
+
     /// <summary>Gets or sets the preferred trailer quality.</summary>
     [XmlElement("Quality")]
     public string Quality { get; set; } = "1080p";

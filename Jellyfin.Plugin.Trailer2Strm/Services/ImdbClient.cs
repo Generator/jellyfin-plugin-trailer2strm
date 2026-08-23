@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -19,6 +20,9 @@ public sealed class ImdbClient : IDisposable
 
     /// <summary>Page size for video gallery pagination.</summary>
     private const int PageSize = 100;
+
+    /// <summary>Maximum number of retries when IMDb returns HTTP 429 (rate limit).</summary>
+    private const int MaxRetries = 3;
 
     private const string VideoStripQuery = """
         query TitleVideos($const: ID!, $first: Int!, $after: ID) {
@@ -54,6 +58,9 @@ public sealed class ImdbClient : IDisposable
           }
         }
         """;
+
+    /// <summary>Base backoff delay for rate-limit retries; grows with each attempt.</summary>
+    private static readonly TimeSpan BaseBackoff = TimeSpan.FromSeconds(5);
 
     private static readonly Dictionary<string, string> DefinitionQuality = new(StringComparer.Ordinal)
     {
@@ -103,27 +110,7 @@ public sealed class ImdbClient : IDisposable
 
         do
         {
-            var payload = new
-            {
-                operationName = "TitleVideos",
-                variables = new { @const = imdbId, first = PageSize, after },
-                query = VideoStripQuery
-            };
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, GraphQlUrl)
-            {
-                Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
-            };
-
-            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("IMDb returned HTTP {StatusCode} for {ImdbId}", (int)response.StatusCode, imdbId);
-                throw new InvalidOperationException($"IMDb returned HTTP {(int)response.StatusCode} for {imdbId}");
-            }
-
-            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            using var document = JsonDocument.Parse(json);
+            using var document = await FetchVideoPageAsync(imdbId, after, cancellationToken).ConfigureAwait(false);
 
             if (document.RootElement.TryGetProperty("errors", out var errors) &&
                 errors.ValueKind == JsonValueKind.Array &&
@@ -140,6 +127,59 @@ public sealed class ImdbClient : IDisposable
         while (after is not null);
 
         return trailers;
+    }
+
+    /// <summary>
+    /// Sends a single video-gallery page request, retrying with exponential backoff
+    /// when IMDb returns HTTP 429 (Too Many Requests).
+    /// </summary>
+    /// <param name="imdbId">The IMDb id.</param>
+    /// <param name="after">The pagination cursor, or null for the first page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The parsed JSON document for the page.</returns>
+    private async Task<JsonDocument> FetchVideoPageAsync(string imdbId, string? after, CancellationToken cancellationToken)
+    {
+        for (int attempt = 0; attempt <= MaxRetries; attempt++)
+        {
+            var payload = new
+            {
+                operationName = "TitleVideos",
+                variables = new { @const = imdbId, first = PageSize, after },
+                query = VideoStripQuery
+            };
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, GraphQlUrl)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+            };
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var retryAfter = response.Headers.RetryAfter?.Delta
+                    ?? TimeSpan.FromSeconds(BaseBackoff.TotalSeconds * (attempt + 1));
+                _logger.LogWarning(
+                    "IMDb rate-limited (429) for {ImdbId}, retry {Attempt}/{MaxRetries} after {Delay}s",
+                    imdbId,
+                    attempt + 1,
+                    MaxRetries,
+                    retryAfter.TotalSeconds);
+                await Task.Delay(retryAfter, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("IMDb returned HTTP {StatusCode} for {ImdbId}", (int)response.StatusCode, imdbId);
+                throw new InvalidOperationException($"IMDb returned HTTP {(int)response.StatusCode} for {imdbId}");
+            }
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return JsonDocument.Parse(json);
+        }
+
+        throw new InvalidOperationException($"IMDb rate-limited after {MaxRetries} retries for {imdbId}");
     }
 
     private static (List<Trailer> Trailers, bool HasNextPage, string? EndCursor) ParseVideoStrip(JsonElement root)

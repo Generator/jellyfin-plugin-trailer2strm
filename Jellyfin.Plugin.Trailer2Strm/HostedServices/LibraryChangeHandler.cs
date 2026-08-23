@@ -23,7 +23,7 @@ namespace Jellyfin.Plugin.Trailer2Strm.HostedServices;
 /// everything else waits for either <see cref="IProviderManager.RefreshCompleted"/>
 /// (precise, per-item) or a short timeout fallback. See templates/REPORT.md.
 /// </remarks>
-public class LibraryChangeHandler : IHostedService
+public class LibraryChangeHandler : IHostedService, IDisposable
 {
     /// <summary>
     /// Maximum time to wait for metadata refresh before re-checking anyway.
@@ -34,6 +34,7 @@ public class LibraryChangeHandler : IHostedService
     private readonly IProviderManager _providerManager;
     private readonly TrailerScanService _scanService;
     private readonly ILogger<LibraryChangeHandler> _logger;
+    private readonly SemaphoreSlim _concurrency = new(2, 2);
     private CancellationTokenSource? _cancellationTokenSource;
 
     /// <summary>
@@ -86,6 +87,28 @@ public class LibraryChangeHandler : IHostedService
         return;
     }
 
+    /// <summary>
+    /// Releases the hosted service's disposable resources.
+    /// </summary>
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Releases the hosted service's disposable resources.
+    /// </summary>
+    /// <param name="disposing">Whether managed resources should be disposed.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _concurrency.Dispose();
+            _cancellationTokenSource?.Dispose();
+        }
+    }
+
     private void OnItemAdded(object? sender, ItemChangeEventArgs e)
     {
         if (e.Item is not (Movie or Series))
@@ -120,13 +143,22 @@ public class LibraryChangeHandler : IHostedService
 
     private async Task ProcessItemSafeAsync(BaseItem item, CancellationToken cancellationToken)
     {
+        await _concurrency.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             await _scanService.ProcessItemAsync(item, cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error processing item {Name}", item.Name);
+        }
+        finally
+        {
+            _concurrency.Release();
         }
     }
 
@@ -155,7 +187,7 @@ public class LibraryChangeHandler : IHostedService
             var item = _libraryManager.GetItemById(itemId);
             if (item is not null)
             {
-                await _scanService.ProcessItemAsync(item, cancellationToken).ConfigureAwait(false);
+                await ProcessItemSafeAsync(item, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -168,7 +200,7 @@ public class LibraryChangeHandler : IHostedService
             var item = _libraryManager.GetItemById(itemId);
             if (item is not null)
             {
-                await _scanService.ProcessItemAsync(item, cancellationToken).ConfigureAwait(false);
+                await ProcessItemSafeAsync(item, cancellationToken).ConfigureAwait(false);
             }
         }
         finally

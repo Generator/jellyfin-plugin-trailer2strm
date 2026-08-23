@@ -83,6 +83,7 @@
     function populate(config) {
         document.getElementById("ddlLibraryFilterMode").value = config.LibraryFilterMode || "OnlySelected";
         document.getElementById("txtApiDelaySeconds").value = config.ApiDelaySeconds ?? 2;
+        document.getElementById("txtRefreshTrailerBeforeExpiryHours").value = config.RefreshTrailerBeforeExpiryHours ?? 48;
         document.getElementById("ddlQuality").value = config.Quality || "1080p";
         document.getElementById("chkCreateNoTrailerMarker").checked = config.CreateNoTrailerMarker || false;
 
@@ -93,6 +94,11 @@
     function readConfig() {
         const parsedApiDelay = Number.parseInt(
             document.getElementById("txtApiDelaySeconds").value,
+            10
+        );
+
+        const parsedRefresh = Number.parseInt(
+            document.getElementById("txtRefreshTrailerBeforeExpiryHours").value,
             10
         );
 
@@ -107,6 +113,7 @@
             EnableSeries: view.querySelector("input[data-name=EnableSeries]").checked,
             CreateNoTrailerMarker: document.getElementById("chkCreateNoTrailerMarker").checked,
             ApiDelaySeconds: Number.isNaN(parsedApiDelay) ? 2 : Math.max(0, parsedApiDelay),
+            RefreshTrailerBeforeExpiryHours: Number.isNaN(parsedRefresh) ? 48 : Math.max(0, parsedRefresh),
             Quality: document.getElementById("ddlQuality").value,
             Output: currentConfig.Output || "trailer"
         };
