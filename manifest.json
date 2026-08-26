@@ -1,10 +1,10 @@
 [
   {
     "category": "Metadata",
-    "description": "A Jellyfin plugin that creates .strm files pointing to official IMDb trailers for movies, TV shows and seasons.",
+    "description": "A Jellyfin plugin that creates .strm files pointing to official IMDb trailers for movies, TV shows.",
     "guid": "cda86c4a-cc3b-411a-8244-df7d8186166d",
     "name": "Trailer2Strm",
-    "overview": "Generates .strm files with IMDb trailer URLs for movies, TV shows and seasons.",
+    "overview": "Generates .strm files with IMDb trailer URLs for movies, TV shows.",
     "owner": "Generator",
     "versions": [
       {
