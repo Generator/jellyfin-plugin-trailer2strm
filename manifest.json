@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "category": "Metadata",
+    "description": "A Jellyfin plugin that creates .strm files pointing to official IMDb trailers for movies, TV shows and seasons.",
+    "guid": "cda86c4a-cc3b-411a-8244-df7d8186166d",
+    "name": "Trailer2Strm",
+    "overview": "Generates .strm files with IMDb trailer URLs for movies, TV shows and seasons.",
+    "owner": "Generator",
+    "versions": [
+      {
+        "changelog": "Trailer2Strm v1.0.0\n\n- Automatic IMDb trailer .strm generation for movies and series\n- Event-driven (library add/update) + scheduled daily scan\n- Rate-limit handling: IMDb 429 retry with exponential backoff; concurrency limiter (SemaphoreSlim) on library events\n- Expiry-based trailer URL refresh (RefreshTrailerBeforeExpiryHours, default 48h) with config UI",
+        "checksum": "c473712235f2ec40baec181a4184ba11",
+        "sourceUrl": "https://github.com/Generator/jellyfin-plugin-trailer2strm/releases/download/v1.0.0/Jellyfin.Plugin.Trailer2Strm.zip",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-08-26T17:17:27Z",
+        "version": "1.0.0"
+      }
+    ]
+  }
+]
