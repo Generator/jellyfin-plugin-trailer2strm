@@ -88,6 +88,9 @@ public sealed class ImdbClient : IDisposable
         _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
         _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Origin", "https://www.imdb.com");
         _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Referer", "https://www.imdb.com/");
+
+        // IMDb's CloudFront WAF rejects requests without the web client identifier (HTTP 403).
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("x-imdb-client-name", "imdb-web-next");
     }
 
     /// <inheritdoc />
